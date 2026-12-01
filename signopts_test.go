@@ -35,6 +35,17 @@ func TestSignWithX509(t *testing.T) {
 			private: chain.Leaf().Private,
 			certs:   chain.Included(),
 			err:     true,
+		}, {
+			name:    "none algorithm",
+			alg:     jwa.NoSignature,
+			private: chain.Leaf().Private,
+			certs:   chain.Included(),
+			err:     true,
+		}, {
+			name:    "no certificates",
+			alg:     jwa.ES256,
+			private: chain.Leaf().Private,
+			err:     true,
 		},
 	}
 
@@ -66,11 +77,22 @@ func TestSignWithKey(t *testing.T) {
 		name       string
 		alg        jwa.SignatureAlgorithm
 		privateKey any
+		err        bool
 	}{
 		{
 			name:       "valid RS256 key",
 			alg:        jwa.RS256,
 			privateKey: rsaPrivateKey,
+		}, {
+			name:       "none algorithm is rejected",
+			alg:        jwa.NoSignature,
+			privateKey: rsaPrivateKey,
+			err:        true,
+		}, {
+			name:       "symmetric algorithm is rejected",
+			alg:        jwa.HS256,
+			privateKey: []byte("secret"),
+			err:        true,
 		},
 	}
 
@@ -83,74 +105,44 @@ func TestSignWithKey(t *testing.T) {
 			var enc Signer
 			err := opt.apply(&enc)
 
-			assert.NoError(t, err)
+			if tt.err {
+				require.ErrorIs(t, err, ErrInvalidSignAlg)
+				assert.Nil(t, enc.key)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.NotNil(t, enc.key)
 		})
 	}
 }
 
-/*
 func TestValidateSigAlg(t *testing.T) {
-	// Generate a test certificate
-	cert := &x509.Certificate{}
-
-	key, err := jwk.FromRaw([]byte("key"))
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
-	require.NotNil(t, key)
 
 	tests := []struct {
-		name          string
-		signAlg       jwa.SignatureAlgorithm
-		doNotSign     bool
-		leaf          *x509.Certificate
-		key           jwk.Key
-		intermediates []*x509.Certificate
-		expectErr     error
+		name      string
+		opts      []SignOption
+		expectErr bool
 	}{
+		{name: "key set", opts: []SignOption{SignWithKey(jwa.RS256, rsaKey)}},
+		{name: "no signature works", opts: []SignOption{NoSignature()}},
 		{
-			name:          "valid RS256 key",
-			signAlg:       jwa.RS256,
-			leaf:          cert,
-			key:           key,
-			intermediates: []*x509.Certificate{cert},
+			name:      "no signature with a key",
+			opts:      []SignOption{NoSignature(), SignWithKey(jwa.RS256, rsaKey)},
+			expectErr: true,
 		}, {
-			name:      "no signature works",
-			doNotSign: true,
-		}, {
-			name:          "no signature with other options",
-			doNotSign:     true,
-			signAlg:       jwa.RS256,
-			leaf:          cert,
-			key:           key,
-			intermediates: []*x509.Certificate{cert},
-			expectErr:     ErrInvalidSignAlg,
-		}, {
-			name:          "missing algorithm",
-			leaf:          cert,
-			key:           key,
-			intermediates: []*x509.Certificate{cert},
-			expectErr:     ErrInvalidSignAlg,
-		}, {
-			name:          "missing key",
-			signAlg:       jwa.RS256,
-			intermediates: []*x509.Certificate{cert},
-			expectErr:     ErrInvalidSignAlg,
+			name:      "missing key",
+			expectErr: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			enc := &Encoder{
-				signAlg:       tt.signAlg,
-				doNotSign:     tt.doNotSign,
-				leaf:          tt.leaf,
-				key:           tt.key,
-				intermediates: tt.intermediates,
-			}
-
-			opt := validateSigAlg()
-			err := opt.apply(enc)
-			if tt.expectErr != nil {
-				assert.Error(t, err)
+			_, err := NewSigner(tt.opts...)
+			if tt.expectErr {
+				assert.ErrorIs(t, err, ErrInvalidSignAlg)
 				return
 			}
 
@@ -158,4 +150,3 @@ func TestValidateSigAlg(t *testing.T) {
 		})
 	}
 }
-*/

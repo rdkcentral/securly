@@ -57,7 +57,7 @@ func WithKeyUsed(v any) DecoderOption {
 }
 
 // WithVerifyAuto enables using the [jws.WithVerifyAuto] option.  See
-// [jws.WithVeriftyAuto] for more details.
+// [jws.WithVerifyAuto] for more details.
 func WithVerifyAuto(f jwk.Fetcher, options ...jwk.FetchOption) DecoderOption {
 	return verifyOptionFunc(jws.WithVerifyAuto(f, options...))
 }

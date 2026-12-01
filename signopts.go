@@ -35,6 +35,10 @@ func signOptionFunc(f func(*Signer)) SignOption {
 // [jwskeychain.Signer] for more details.
 func SignWithX509Chain(alg jwa.SignatureAlgorithm, private any, certs []*x509.Certificate) SignOption {
 	return errSignOptionFunc(func(enc *Signer) error {
+		if err := checkSignAlg(alg); err != nil {
+			return err
+		}
+
 		key, err := jwskeychain.Signer(alg, private, certs)
 		if err != nil {
 			return err
@@ -48,9 +52,24 @@ func SignWithX509Chain(alg jwa.SignatureAlgorithm, private any, certs []*x509.Ce
 // SignWithKey creates a signing key for the Message.  See [jws.WithKey] for more
 // details about how to use this option.
 func SignWithKey(alg jwa.SignatureAlgorithm, key any, opts ...jws.WithKeySuboption) SignOption {
-	return signOptionFunc(func(enc *Signer) {
+	return errSignOptionFunc(func(enc *Signer) error {
+		if err := checkSignAlg(alg); err != nil {
+			return err
+		}
+
 		enc.key = jws.WithKey(alg, key, opts...)
+		return nil
 	})
+}
+
+// checkSignAlg rejects algorithms that are unsafe or unsupported for signing:
+// "none" and the symmetric (HMAC) algorithms.
+func checkSignAlg(alg jwa.SignatureAlgorithm) error {
+	if alg == jwa.NoSignature || alg.IsSymmetric() {
+		return fmt.Errorf("%w: algorithm %q is not allowed", ErrInvalidSignAlg, alg)
+	}
+
+	return nil
 }
 
 // NoSignature indicates that the Message should not be signed.  It cannot be used
