@@ -1,4 +1,4 @@
-module github.com/xmidt-org/securly
+module github.com/rdkcentral/securly
 
 go 1.25.0
 
