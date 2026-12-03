@@ -9,7 +9,7 @@ import (
 
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jws"
-	"github.com/xmidt-org/jwskeychain"
+	"github.com/rdkcentral/jwskeychain"
 )
 
 // SignOption is a functional option for the Instructions constructor.
