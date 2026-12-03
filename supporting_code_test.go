@@ -15,7 +15,7 @@ import (
 
 	"github.com/lestrrat-go/jwx/v2/jwa"
 	"github.com/lestrrat-go/jwx/v2/jwk"
-	"github.com/xmidt-org/jwskeychain/keychaintest"
+	"github.com/rdkcentral/jwskeychain/keychaintest"
 )
 
 var errUnknown = errors.New("unknown error")

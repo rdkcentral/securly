@@ -4,9 +4,9 @@ go 1.25.0
 
 require (
 	github.com/lestrrat-go/jwx/v2 v2.1.7
+	github.com/rdkcentral/jwskeychain v1.2.1
 	github.com/stretchr/testify v1.12.1
 	github.com/tinylib/msgp v1.6.5
-	github.com/xmidt-org/jwskeychain v1.2.0
 )
 
 require (
